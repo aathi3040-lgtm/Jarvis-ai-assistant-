@@ -36,6 +36,7 @@
     <button onclick="fact()">Fact</button>
     <button onclick="calc()">Calc</button>
     <button onclick="speak(lastReply)">Voice</button>
+    <button id="wakeBtn" onclick="toggleWake()">Hey Jarvis Mode: OFF</button>
   </div>
   <div id="chat"></div>
   <div class="composer">
@@ -74,6 +75,60 @@
     } catch (e) { lastReply = 'Server connect aagala boss. Konjam neram kalichi try pannu.'; }
     waiting.textContent = lastReply;
     speak(lastReply);
+  }
+  let wakeMode = false, wakeRec = null, awaitingCommand = false;
+  function toggleWake() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return add('Hey Jarvis mode indha browser-la support illa boss. Chrome use pannu.', 'jarvis');
+    if (wakeMode) {
+      wakeMode = false; awaitingCommand = false;
+      if (wakeRec) wakeRec.stop();
+      document.getElementById('wakeBtn').textContent = 'Hey Jarvis Mode: OFF';
+      return add('Hey Jarvis mode OFF panniten boss.', 'jarvis');
+    }
+    wakeMode = true;
+    document.getElementById('wakeBtn').textContent = 'Hey Jarvis Mode: ON';
+    add('Hey Jarvis mode ON boss. Page open-la vechitu "Hey Jarvis" nu koopdu, naan kekuren.', 'jarvis');
+    startWake();
+  }
+  function startWake() {
+    if (!wakeMode) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    wakeRec = new SR();
+    wakeRec.lang = 'en-IN';
+    wakeRec.continuous = true;
+    wakeRec.interimResults = false;
+    wakeRec.onresult = e => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (!e.results[i].isFinal) continue;
+        const text = e.results[i][0].transcript.trim();
+        const lower = text.toLowerCase();
+        if (awaitingCommand) {
+          awaitingCommand = false;
+          document.getElementById('input').value = text;
+          send();
+        } else if (lower.includes('hey jarvis') || lower.includes('jarvis')) {
+          const after = text.replace(/.*jarvis/i, '').trim();
+          if (after.length > 2) {
+            document.getElementById('input').value = after;
+            send();
+          } else {
+            awaitingCommand = true;
+            add('Kekuren boss, sollu...', 'jarvis');
+            speak('Kekuren boss, sollu');
+          }
+        }
+      }
+    };
+    wakeRec.onerror = e => {
+      if (e.error === 'not-allowed') {
+        wakeMode = false;
+        document.getElementById('wakeBtn').textContent = 'Hey Jarvis Mode: OFF';
+        add('Mic permission kudukkala boss. Browser-la mic allow pannitu marupadiyum ON pannu.', 'jarvis');
+      }
+    };
+    wakeRec.onend = () => { if (wakeMode) setTimeout(startWake, 400); };
+    try { wakeRec.start(); } catch (e) { if (wakeMode) setTimeout(startWake, 800); }
   }
   function mic() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
