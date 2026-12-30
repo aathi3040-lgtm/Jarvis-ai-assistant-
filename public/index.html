@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S.</title>
+<style>
+  * { box-sizing: border-box; margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: radial-gradient(circle at 50% 20%, #0a2a4a, #020812 70%); color: #cfefff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+  h1 { letter-spacing: 6px; color: #7fdcff; text-shadow: 0 0 18px #00bfff; margin: 10px 0 4px; }
+  .sub { color: #6fa8c9; font-size: 13px; margin-bottom: 16px; }
+  .reactor { width: 130px; height: 130px; border-radius: 50%; border: 3px solid #00cfff; box-shadow: 0 0 40px #00bfff, inset 0 0 40px #00bfff; display: flex; align-items: center; justify-content: center; margin-bottom: 18px; animation: pulse 2.4s infinite; }
+  .reactor div { width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle, #fff, #7fdcff 55%, transparent 75%); }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 25px #00bfff, inset 0 0 25px #00bfff; } 50% { box-shadow: 0 0 55px #00bfff, inset 0 0 55px #00bfff; } }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 720px; margin-bottom: 16px; }
+  .tools button { background: rgba(0,60,110,.45); color: #bfeaff; border: 1px solid #1e7fb8; border-radius: 20px; padding: 8px 16px; cursor: pointer; }
+  #chat { width: 100%; max-width: 720px; flex: 1; overflow-y: auto; border: 1px solid #14507c; border-radius: 14px; padding: 14px; background: rgba(2,20,40,.55); min-height: 260px; }
+  .msg { margin: 8px 0; padding: 10px 13px; border-radius: 12px; max-width: 85%; white-space: pre-wrap; line-height: 1.45; }
+  .user { background: #0b4d80; margin-left: auto; }
+  .jarvis { background: rgba(0,90,140,.35); border: 1px solid #1e7fb8; }
+  .composer { display: flex; gap: 8px; width: 100%; max-width: 720px; margin-top: 12px; }
+  #input { flex: 1; padding: 13px; border-radius: 12px; border: 1px solid #1e7fb8; background: #04182e; color: #e6f7ff; font-size: 16px; }
+  .composer button { padding: 13px 18px; border-radius: 12px; border: 1px solid #00cfff; background: #075985; color: #fff; cursor: pointer; font-size: 16px; }
+</style>
+</head>
+<body>
+  <h1>J.A.R.V.I.S.</h1>
+  <div class="sub">Just A Rather Very Intelligent System</div>
+  <div class="reactor"><div></div></div>
+  <div class="tools">
+    <button onclick="openSite('https://youtube.com')">YouTube</button>
+    <button onclick="openSite('https://mail.google.com')">Email</button>
+    <button onclick="openSite('https://maps.google.com')">Maps</button>
+    <button onclick="weather()">Weather</button>
+    <button onclick="joke()">Joke</button>
+    <button onclick="fact()">Fact</button>
+    <button onclick="calc()">Calc</button>
+    <button onclick="speak(lastReply)">Voice</button>
+  </div>
+  <div id="chat"></div>
+  <div class="composer">
+    <button onclick="mic()" title="Pesu">Mic</button>
+    <input id="input" placeholder="Jarvis kitta kelu..." onkeydown="if(event.key==='Enter')send()">
+    <button onclick="send()">Send</button>
+  </div>
+<script>
+  const chat = document.getElementById('chat');
+  let lastReply = 'Hello boss, naan Jarvis. Enna help venum?';
+  function add(text, cls) {
+    const d = document.createElement('div');
+    d.className = 'msg ' + cls; d.textContent = text;
+    chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+    return d;
+  }
+  add(lastReply, 'jarvis');
+  function openSite(url) { window.open(url, '_blank'); }
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return add('Voice reply indha browser-la support illa boss.', 'jarvis');
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-IN';
+    speechSynthesis.speak(u);
+  }
+  async function send() {
+    const input = document.getElementById('input');
+    const message = input.value.trim();
+    if (!message) return;
+    input.value = '';
+    add(message, 'user');
+    const waiting = add('Yosikiren boss...', 'jarvis');
+    try {
+      const res = await fetch('/api/chat', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ message }) });
+      const data = await res.json();
+      lastReply = data.reply || data.error || 'Reply varala boss.';
+    } catch (e) { lastReply = 'Server connect aagala boss. Konjam neram kalichi try pannu.'; }
+    waiting.textContent = lastReply;
+    speak(lastReply);
+  }
+  function mic() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return add('Mic input indha browser-la support illa boss. Chrome try pannu.', 'jarvis');
+    const rec = new SR(); rec.lang = 'ta-IN';
+    rec.onresult = e => { document.getElementById('input').value = e.results[0][0].transcript; send(); };
+    rec.onerror = () => add('Mic-la kekkala boss, marupadiyum try pannu.', 'jarvis');
+    rec.start();
+    add('Kekuren boss, pesu...', 'jarvis');
+  }
+  async function weather() {
+    const city = prompt('Endha city weather venum?', 'Chennai');
+    if (!city) return;
+    try {
+      const g = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1')).json();
+      if (!g.results || !g.results.length) return add('Andha city kandupudikka mudiyala boss.', 'jarvis');
+      const place = g.results[0];
+      const w = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + place.latitude + '&longitude=' + place.longitude + '&current=temperature_2m,relative_humidity_2m,wind_speed_10m')).json();
+      lastReply = place.name + ' weather: ' + w.current.temperature_2m + '°C, humidity ' + w.current.relative_humidity_2m + '%, wind ' + w.current.wind_speed_10m + ' km/h.';
+    } catch (e) { lastReply = 'Weather edukka mudiyala boss.'; }
+    add(lastReply, 'jarvis'); speak(lastReply);
+  }
+  const jokes = ['Teacher: Homework enga? Student: Sir, veetla current illa, adhaan notebook-um dark-la olinjikichu!', 'Computer-ku yen kulir adikum? Adhu Windows open panni vechiruku!', 'Math book yen sad-a iruku? Adhula neraya problems iruku boss!'];
+  const facts = ['Octopus-ku moonu hearts iruku boss.', 'Honey eppovum kedadhu, aayiram varusham pazhaiya honey kooda sapdalam.', 'Banana oru berry, aana strawberry berry kedayaadhu!'];
+  function joke() { lastReply = jokes[Math.floor(Math.random()*jokes.length)]; add(lastReply,'jarvis'); speak(lastReply); }
+  function fact() { lastReply = facts[Math.floor(Math.random()*facts.length)]; add(lastReply,'jarvis'); speak(lastReply); }
+  function calc() {
+    const expr = prompt('Kanakku sollu boss (example: 45*12+30)');
+    if (!expr) return;
+    if (!/^[0-9+\-*/.() ]+$/.test(expr)) return add('Numbers and + - * / mattum use pannu boss.', 'jarvis');
+    try { lastReply = expr + ' = ' + Function('return (' + expr + ')')(); }
+    catch (e) { lastReply = 'Kanakku sariya podu boss.'; }
+    add(lastReply, 'jarvis'); speak(lastReply);
+  }
+</script>
+</body>
+</html>
