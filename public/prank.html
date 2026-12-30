@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Prank Page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#050807; --panel:#0b120e; --panel2:#101a13; --line:#1e3326;
+    --green:#00ff88; --green-dim:#0a3d24; --amber:#ffb800; --red:#ff3b5c;
+    --text:#eafff2; --muted:#8fb8a0; --purple:#8b5cf6; --yellow:#ffd60a;
+  }
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Archivo",system-ui,sans-serif; background:var(--bg); color:var(--text);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(600px 400px at 85% -5%, rgba(0,255,136,.14), transparent 60%),
+      radial-gradient(500px 380px at -10% 90%, rgba(139,92,246,.16), transparent 60%);
+  }
+  .wrap{position:relative;z-index:1;max-width:600px;margin:0 auto;padding:22px 18px 40px}
+  button,input{font:inherit}
+  button{min-height:48px;cursor:pointer}
+  .hidden{display:none !important}
+
+  /* ---------- SETUP ---------- */
+  .kicker{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.18em;color:var(--green);text-transform:uppercase}
+  h1{font-size:clamp(38px,10vw,58px);line-height:.95;font-weight:900;margin:10px 0 12px;letter-spacing:-.02em}
+  h1 .hl{color:var(--green);text-shadow:0 0 24px rgba(0,255,136,.45)}
+  .sub{color:var(--muted);font-size:16px;line-height:1.55;margin:0 0 26px}
+  .label{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  .modes{display:grid;gap:10px;margin-bottom:22px}
+  .mode{
+    display:flex;gap:14px;align-items:center;text-align:left;width:100%;
+    background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:16px;color:var(--text);
+    transition:border-color .15s, background .15s, transform .1s;
+  }
+  .mode:active{transform:scale(.985)}
+  .mode .ico{font-size:30px;width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;background:var(--panel2);border-radius:14px}
+  .mode b{display:block;font-size:17px;color:var(--text)}
+  .mode span{display:block;color:var(--muted);font-size:13.5px;margin-top:2px;line-height:1.4}
+  .mode .tick{margin-left:auto;width:26px;height:26px;flex:0 0 26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;color:#04120a;font-weight:900}
+  .mode.sel{border-color:var(--green);background:#0a1a10}
+  .mode.sel .tick{background:var(--green);border-color:var(--green)}
+  input[type="text"]{
+    width:100%;min-height:54px;background:var(--panel);border:2px solid var(--line);border-radius:16px;
+    color:var(--text);padding:0 16px;font-size:16px;outline:none;margin-bottom:22px;
+  }
+  input[type="text"]:focus{border-color:var(--green)}
+  input::placeholder{color:#5d7d6a}
+  .bigbtn{
+    width:100%;border:0;border-radius:18px;padding:18px;font-size:19px;font-weight:900;letter-spacing:.01em;
+    background:var(--green);color:#03130a;box-shadow:0 10px 34px rgba(0,255,136,.28);
+    transition:transform .1s;
+  }
+  .bigbtn:active{transform:scale(.98)}
+  .note{color:var(--muted);font-size:13.5px;line-height:1.55;text-align:center;margin:14px 4px 0}
+  .note b{color:var(--text)}
+
+  /* ---------- BAIT ---------- */
+  .bait{min-height:78dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 6px}
+  .gift{font-size:96px;line-height:1;animation:bob 1.6s ease-in-out infinite;filter:drop-shadow(0 18px 30px rgba(255,214,10,.25))}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14px) rotate(3deg)}}
+  .bait h2{font-size:clamp(30px,8vw,42px);font-weight:900;margin:22px 0 8px;line-height:1.05}
+  .bait p{color:var(--muted);margin:0 0 28px;font-size:16px}
+  .openbtn{
+    border:0;border-radius:999px;padding:18px 38px;font-size:19px;font-weight:900;color:#1a1200;
+    background:linear-gradient(135deg,var(--yellow),#ff9e00);box-shadow:0 12px 36px rgba(255,184,0,.35);
+    animation:pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{box-shadow:0 12px 36px rgba(255,184,0,.35)}50%{box-shadow:0 12px 52px rgba(255,184,0,.65)}}
+
+  /* ---------- PRANK ---------- */
+  .prank{padding-top:6px}
+  .prank-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .alert-pill{
+    font-family:"JetBrains Mono",monospace;font-weight:800;font-size:12.5px;letter-spacing:.12em;
+    color:#fff;background:var(--red);border-radius:999px;padding:9px 14px;animation:blink 0.9s steps(2) infinite;
+  }
+  @keyframes blink{50%{opacity:.45}}
+  .stopbtn{background:transparent;border:1.5px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 16px;font-size:13.5px;font-weight:700;min-height:40px}
+  .glitch{font-size:clamp(34px,9.5vw,52px);font-weight:900;line-height:1;margin:0 0 6px;letter-spacing:-.01em}
+  .glitch .red{color:var(--red);text-shadow:3px 0 rgba(0,255,255,.6),-3px 0 rgba(255,0,80,.6)}
+  .prank-sub{color:var(--muted);margin:0 0 20px;font-size:15.5px;line-height:1.5}
+  .shaking{animation:shake .45s ease-in-out}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+  .terminal{
+    background:#020604;border:1.5px solid var(--green-dim);border-radius:18px;padding:16px 16px 12px;
+    font-family:"JetBrains Mono",monospace;font-size:13.5px;line-height:1.75;min-height:238px;
+    box-shadow:inset 0 0 40px rgba(0,255,136,.05), 0 16px 40px rgba(0,0,0,.5);
+    overflow:hidden;position:relative;
+  }
+  .terminal::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.16) 3px 4px)}
+  .term-head{display:flex;gap:7px;margin-bottom:12px}
+  .term-head i{width:11px;height:11px;border-radius:50%;display:block}
+  .term-head i:nth-child(1){background:var(--red)} .term-head i:nth-child(2){background:var(--amber)} .term-head i:nth-child(3){background:var(--green)}
+  #termLines{color:var(--green);white-space:pre-wrap;word-break:break-word}
+  #termLines .warn{color:var(--amber)} #termLines .bad{color:var(--red)} #termLines .dim{color:#4d8a66}
+  .cursor{display:inline-block;width:9px;height:16px;background:var(--green);vertical-align:-3px;animation:blink .7s steps(2) infinite}
+
+  .prog-wrap{margin:20px 0 6px}
+  .prog-row{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--muted);margin-bottom:8px;letter-spacing:.06em}
+  .prog-row b{color:var(--text)}
+  .prog{height:16px;background:var(--panel2);border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+  .prog-fill{height:100%;width:0%;border-radius:999px;background:repeating-linear-gradient(45deg,var(--red) 0 14px,#ff6b85 14px 28px);transition:width .35s ease}
+
+  .popups{display:grid;gap:10px;margin-top:18px}
+  .popup{
+    display:flex;gap:12px;align-items:flex-start;background:#1a0d12;border:1.5px solid #4a1624;border-radius:16px;padding:14px 16px;
+    animation:popin .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  .popup .pico{font-size:24px;line-height:1.1}
+  .popup b{display:block;font-size:15.5px}
+  .popup span{color:#d8a7b2;font-size:13.5px;line-height:1.45;display:block;margin-top:2px}
+  @keyframes popin{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+
+  .countdown{text-align:center;font-family:"JetBrains Mono",monospace;font-weight:800;font-size:64px;color:var(--red);margin:22px 0 0;text-shadow:0 0 30px rgba(255,59,92,.5)}
+
+  /* ---------- REVEAL ---------- */
+  .reveal{text-align:center;padding-top:26px}
+  .reveal .face{font-size:88px;line-height:1;animation:bob 1.8s ease-in-out infinite}
+  .reveal h2{font-size:clamp(40px,11vw,62px);font-weight:900;margin:16px 0 10px;line-height:.98}
+  .reveal h2 .hl{color:var(--yellow);text-shadow:0 0 28px rgba(255,214,10,.4)}
+  .reveal .lead{color:var(--muted);font-size:16.5px;line-height:1.6;margin:0 auto 24px;max-width:460px}
+  .reveal .lead b{color:var(--text)}
+  .safe-card{
+    display:flex;gap:14px;text-align:left;align-items:flex-start;background:#0a1a10;border:1.5px solid var(--green-dim);
+    border-radius:18px;padding:18px;margin-bottom:14px;
+  }
+  .safe-card .ico{font-size:28px;line-height:1.1}
+  .safe-card b{display:block;font-size:16.5px;margin-bottom:3px}
+  .safe-card span{color:var(--muted);font-size:14px;line-height:1.55;display:block}
+  .tips{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:24px}
+  .tips h3{margin:0 0 12px;font-size:16.5px}
+  .tips ul{margin:0;padding:0;list-style:none;display:grid;gap:11px}
+  .tips li{display:flex;gap:10px;color:var(--muted);font-size:14.5px;line-height:1.5}
+  .tips li b{color:var(--text)}
+  .tips .n{flex:0 0 24px;width:24px;height:24px;border-radius:50%;background:var(--panel2);border:1.5px solid var(--line);display:grid;place-items:center;font-size:12.5px;font-weight:800;color:var(--green);margin-top:1px}
+  .reveal-btns{display:grid;gap:10px}
+  .ghostbtn{width:100%;background:transparent;border:2px solid var(--line);color:var(--text);border-radius:18px;padding:16px;font-size:16.5px;font-weight:800}
+  .ghostbtn:active{transform:scale(.98)}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:5}
+
+  @media (prefers-reduced-motion: reduce){
+    .gift,.openbtn,.reveal .face,.alert-pill,.cursor{animation:none}
+    .shaking{animation:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="wrap">
+
+  <!-- SETUP (pranker screen) -->
+  <section id="screen-setup">
+    <p class="kicker">// harmless prank machine</p>
+    <h1>Friend-a<br><span class="hl">prank</span> panna<br>ready-a? 😈</h1>
+    <p class="sub">Oru prank select pannu, friend name podu, start pannitu phone-a avan kitta kodu. Bayamuruthura maari nadikkum, kadaisila <b style="color:var(--text)">“Prank dhaan!”</b> nu sollidum.</p>
+
+    <p class="label">1 · Prank choose pannu</p>
+    <div class="modes" role="radiogroup" aria-label="Prank type">
+      <button type="button" class="mode sel" data-mode="hacker" role="radio" aria-checked="true">
+        <span class="ico">💻</span>
+        <span><b>Hacker Mode</b><span>“Phone hacked!” terminal, fake download, full drama</span></span>
+        <span class="tick">✓</span>
+      </button>
+      <button type="button" class="mode" data-mode="virus" role="radio" aria-checked="false">
+        <span class="ico">🦠</span>
+        <span><b>Virus Alert</b><span>Fake virus scan, warnings, phone sudaagura maari</span></span>
+        <span class="tick"></span>
+      </button>
+      <button type="button" class="mode" data-mode="dance" role="radio" aria-checked="false">
+        <span class="ico">💃</span>
+        <span><b>Dance Mode</b><span>Countdown mudinjadhum phone dance aadum</span></span>
+        <span class="tick"></span>
+      </button>
+    </div>
+
+    <p class="label">2 · Friend name (optional)</p>
+    <input type="text" id="friendName" maxlength="24" placeholder="Eg: Ravi" autocomplete="off" />
+
+    <button type="button" class="bigbtn" id="startBtn">▶ &nbsp;Prank Start Pannu</button>
+    <p class="note">Start panna apram surprise screen varum — <b>phone-a friend kitta kodu</b>, avan tap panna prank aarambikkum. Edhuvum save aagadhu, data collect pannadhu.</p>
+  </section>
+
+  <!-- BAIT (friend screen) -->
+  <section id="screen-bait" class="hidden">
+    <div class="bait">
+      <div class="gift" aria-hidden="true">🎁</div>
+      <h2 id="baitTitle">Unakku oru surprise!</h2>
+      <p>Yaaro unakkaga special-a anupirukaanga.<br>Open panni paaru 👀</p>
+      <button type="button" class="openbtn" id="openBtn">🎉 Surprise Open Pannu</button>
+    </div>
+  </section>
+
+  <!-- PRANK SEQUENCE -->
+  <section id="screen-prank" class="hidden">
+    <div class="prank" id="prankBox">
+      <div class="prank-top">
+        <span class="alert-pill" id="alertPill">⚠ SYSTEM ALERT</span>
+        <button type="button" class="stopbtn" id="stopBtn">✕ Stop</button>
+      </div>
+      <h2 class="glitch" id="prankTitle">PHONE <span class="red">HACKED!</span></h2>
+      <p class="prank-sub" id="prankSub">Unknown device connected…</p>
+
+      <div class="terminal" aria-live="polite">
+        <div class="term-head" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div id="termLines"></div><span class="cursor" aria-hidden="true"></span>
+      </div>
+
+      <div class="prog-wrap">
+        <div class="prog-row"><span id="progLabel">DOWNLOADING…</span><b id="progPct">0%</b></div>
+        <div class="prog"><div class="prog-fill" id="progFill"></div></div>
+      </div>
+
+      <div class="popups" id="popups"></div>
+      <div class="countdown hidden" id="countdown">3</div>
+    </div>
+  </section>
+
+  <!-- REVEAL -->
+  <section id="screen-reveal" class="hidden">
+    <div class="reveal">
+      <div class="face" aria-hidden="true">🤣</div>
+      <h2>PRANK<br><span class="hl">DHAAN!</span></h2>
+      <p class="lead" id="revealLead">Bayandhutiya? Relax — un phone <b>full safe</b>. Idhu oru joke page dhaan.</p>
+
+      <div class="safe-card">
+        <span class="ico">🛡️</span>
+        <span>
+          <b>Onnum aagala, promise</b>
+          <span>Indha page edhayum download pannala, un photos, password, edhayum edukala. Ellame screen-la nadicha drama dhaan.</span>
+        </span>
+      </div>
+
+      <div class="tips">
+        <h3>🕵️ Real phishing link-a epdi kandupudikuradhu?</h3>
+        <ul>
+          <li><span class="n">1</span><span><b>Password / OTP kekudha?</b> Real bank, Instagram, Google eppavum link vazhiya kekkadhu. Ketta, adhu scam.</span></li>
+          <li><span class="n">2</span><span><b>Link spelling check pannu.</b> “g00gle”, “insta-gram-free” maari irundha fake.</span></li>
+          <li><span class="n">3</span><span><b>“Urgent! Account close aagidum!”</b> nu bayamuruthina, adhuve oru red flag. Avasarappadadha.</span></li>
+        </ul>
+      </div>
+
+      <div class="reveal-btns">
+        <button type="button" class="bigbtn" id="againBtn">🔁 Innoru Vaati Prank</button>
+        <button type="button" class="ghostbtn" id="changeBtn">Vera Prank Choose Pannu</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var screens = { setup:$("screen-setup"), bait:$("screen-bait"), prank:$("screen-prank"), reveal:$("screen-reveal") };
+  var mode = "hacker";
+  var timers = [];
+  var audioCtx = null;
+
+  function show(name){
+    Object.keys(screens).forEach(function(k){ screens[k].classList.toggle("hidden", k !== name); });
+    window.scrollTo(0,0);
+  }
+  function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+  function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+  function friend(){
+    var n = $("friendName").value.trim();
+    return n ? n : "Machi";
+  }
+  function beep(freq, dur, type){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "square"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    }catch(e){}
+  }
+  function buzz(pattern){
+    try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){}
+  }
+
+  /* mode picker */
+  var modeBtns = document.querySelectorAll(".mode");
+  modeBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      modeBtns.forEach(function(b){
+        b.classList.remove("sel"); b.setAttribute("aria-checked","false");
+        b.querySelector(".tick").textContent = "";
+      });
+      btn.classList.add("sel"); btn.setAttribute("aria-checked","true");
+      btn.querySelector(".tick").textContent = "✓";
+      mode = btn.getAttribute("data-mode");
+      beep(660, 0.08, "sine");
+    });
+  });
+
+  $("startBtn").addEventListener("click", function(){
+    var n = $("friendName").value.trim();
+    $("baitTitle").textContent = n ? (n + ", unakku oru surprise!") : "Unakku oru surprise!";
+    beep(880, 0.1, "sine");
+    show("bait");
+  });
+
+  /* prank scripts */
+  function scripts(){
+    var f = friend();
+    return {
+      hacker: {
+        pill: "⚠ SYSTEM ALERT",
+        title: 'PHONE <span class="red">HACKED!</span>',
+        sub: f + ", unknown hacker un phone-kulla vandhuttaan…",
+        progLabel: "DATA DOWNLOADING…",
+        lines: [
+          ["$ connecting to " + f + "-phone…", ""],
+          ["$ bypassing lock screen… OK", "warn"],
+          ["$ opening photo gallery…", ""],
+          ["! 0 good selfies found. Camera-ve bayandhuduchu.", "bad"],
+          ["$ reading chat history…", ""],
+          ["! Last search: “epdi rich aaguradhu” 😭", "warn"],
+          ["$ copying contacts… Amma, Appa, Pizza shop", ""],
+          ["$ installing dance_mode.exe…", "bad"],
+          ["$ hacker says: hi " + f + " 👋", "warn"]
+        ],
+        popups: [
+          ["📸", "Camera ON aayiduchu!", "Hacker un face-a paathutu sirikuraan…"],
+          ["🔋", "Battery hacker kitta poachu", "Charge pannaalum avan dhaan use pannuvaan."],
+          ["👀", "Screen share aagudhu", "Nee paakuradhu ellame avanum paakuraan!"]
+        ],
+        finalLine: "$ phone will dance in…"
+      },
+      virus: {
+        pill: "🦠 VIRUS DETECTED",
+        title: 'VIRUS <span class="red">FOUND!</span>',
+        sub: f + ", un phone-la 999 virus iruku nu scan solludhu…",
+        progLabel: "VIRUS SPREADING…",
+        lines: [
+          ["$ starting full phone scan…", ""],
+          ["! Virus 1: memes folder romba perusu", "warn"],
+          ["! Virus 2: 4,000 unread messages", "warn"],
+          ["! Virus 3: alarm snooze pannite iruka", "bad"],
+          ["$ checking temperature… phone sudaagudhu 🔥", "bad"],
+          ["$ virus name: lazy.exe", ""],
+          ["! Antivirus-um bayandhu odiduchu", "bad"],
+          ["$ solution: phone-a dance aada vekkanum", "warn"]
+        ],
+        popups: [
+          ["🌡️", "Phone overheating!", "Temperature 99°C… sambar vekkalam pola."],
+          ["🦠", "Virus perugudhu", "Ovvoru second-um oru pudhu virus!"],
+          ["💾", "Storage full aagudhu", "Virus ellam party vekkuraanga ulla."]
+        ],
+        finalLine: "$ emergency dance protocol in…"
+      },
+      dance: {
+        pill: "💃 DANCE MODE",
+        title: 'PHONE <span class="red">DANCE!</span>',
+        sub: f + ", un phone control-a vittuduchu… dance aada pogudhu!",
+        progLabel: "DANCE LOADING…",
+        lines: [
+          ["$ music system ON… 🎵", ""],
+          ["$ volume 100%… neighbours ready-a?", "warn"],
+          ["$ selecting song: kuthu beat 🔥", ""],
+          ["! " + f + " also must dance. Rules are rules.", "bad"],
+          ["$ left leg… right leg… phone ready", ""],
+          ["$ disco lights ON ✨", "warn"],
+          ["! No escape. Dance dhaan option.", "bad"]
+        ],
+        popups: [
+          ["🎵", "Kuthu song loading", "Speaker full volume-la ready."],
+          ["🪩", "Disco mode ON", "Phone ippo party hall aayiduchu."],
+          ["🕺", "Neeyum dance aadanum", "Phone mattum aadina bore adikkum."]
+        ],
+        finalLine: "$ dance starts in…"
+      }
+    };
+  }
+
+  function shake(){
+    var box = $("prankBox");
+    box.classList.remove("shaking");
+    void box.offsetWidth;
+    box.classList.add("shaking");
+  }
+
+  function runPrank(){
+    clearTimers();
+    var s = scripts()[mode];
+    $("alertPill").textContent = s.pill;
+    $("prankTitle").innerHTML = s.title;
+    $("prankSub").textContent = s.sub;
+    $("progLabel").textContent = s.progLabel;
+    $("termLines").innerHTML = "";
+    $("popups").innerHTML = "";
+    $("progFill").style.width = "0%";
+    $("progPct").textContent = "0%";
+    $("countdown").classList.add("hidden");
+    show("prank");
+    buzz([120,60,120]);
+    beep(220, 0.25, "sawtooth"); later(function(){ beep(220,0.25,"sawtooth"); }, 320);
+
+    var lineGap = 780;
+    s.lines.forEach(function(pair, i){
+      later(function(){
+        var div = document.createElement("div");
+        if(pair[1]) div.className = pair[1];
+        div.textContent = pair[0];
+        $("termLines").appendChild(div);
+        beep(520 + i*40, 0.05, "square");
+        if(i === 2 || i === 5) shake();
+      }, 500 + i*lineGap);
+    });
+
+    var total = 500 + s.lines.length*lineGap;
+    var steps = 28;
+    for(var k = 1; k <= steps; k++){
+      (function(k){
+        later(function(){
+          var pct = Math.round(k/steps*100);
+          $("progFill").style.width = pct + "%";
+          $("progPct").textContent = pct + "%";
+        }, 400 + (total-400)*k/steps);
+      })(k);
+    }
+
+    s.popups.forEach(function(p, i){
+      later(function(){
+        var el = document.createElement("div");
+        el.className = "popup";
+        el.innerHTML = '<span class="pico"></span><span><b></b><span></span></span>';
+        el.querySelector(".pico").textContent = p[0];
+        el.querySelector("b").textContent = p[1];
+        el.querySelector("span span").textContent = p[2];
+        $("popups").appendChild(el);
+        buzz(90); shake(); beep(180, 0.18, "sawtooth");
+        el.scrollIntoView({behavior:"smooth", block:"nearest"});
+      }, 1800 + i*2100);
+    });
+
+    later(function(){
+      var div = document.createElement("div");
+      div.className = "bad";
+      div.textContent = s.finalLine;
+      $("termLines").appendChild(div);
+      var cd = $("countdown");
+      cd.classList.remove("hidden");
+      ["3","2","1"].forEach(function(n, i){
+        later(function(){
+          cd.textContent = n; buzz(140); shake();
+          beep(440 + i*220, 0.2, "square");
+          cd.scrollIntoView({behavior:"smooth", block:"center"});
+        }, i*850);
+      });
+      later(reveal, 3*850 + 350);
+    }, total + 500);
+  }
+
+  function reveal(){
+    clearTimers();
+    var n = $("friendName").value.trim();
+    var lead = $("revealLead");
+    lead.textContent = (n ? (n + ", bayandhutiya? ") : "Bayandhutiya? ") + "Relax — un phone ";
+    var bold = document.createElement("b");
+    bold.textContent = "full safe";
+    lead.appendChild(bold);
+    lead.appendChild(document.createTextNode(". Idhu oru joke page dhaan, un friend dhaan prank panninaan."));
+    show("reveal");
+    buzz([80,50,80,50,200]);
+    [523,659,784,1047].forEach(function(f,i){ later(function(){ beep(f,0.22,"sine"); }, i*130); });
+    confetti();
+  }
+
+  $("openBtn").addEventListener("click", runPrank);
+  $("stopBtn").addEventListener("click", reveal);
+  $("againBtn").addEventListener("click", function(){
+    var n = $("friendName").value.trim();
+    $("baitTitle").textContent = n ? (n + ", unakku oru surprise!") : "Unakku oru surprise!";
+    show("bait");
+  });
+  $("changeBtn").addEventListener("click", function(){ show("setup"); });
+
+  /* confetti */
+  function confetti(){
+    var cv = $("confetti"), ctx = cv.getContext("2d");
+    var W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+    var colors = ["#00ff88","#ffd60a","#ff3b5c","#8b5cf6","#00c2ff","#ff9e00"];
+    var parts = [];
+    for(var i = 0; i < 160; i++){
+      parts.push({
+        x: Math.random()*W, y: -30 - Math.random()*H*0.5,
+        w: 6 + Math.random()*7, h: 8 + Math.random()*10,
+        vy: 2.2 + Math.random()*3.2, vx: -1.6 + Math.random()*3.2,
+        rot: Math.random()*Math.PI, vr: -0.12 + Math.random()*0.24,
+        c: colors[i % colors.length]
+      });
+    }
+    var start = null;
+    function frame(ts){
+      if(!start) start = ts;
+      ctx.clearRect(0,0,W,H);
+      parts.forEach(function(p){
+        p.y += p.vy; p.x += p.vx; p.rot += p.vr;
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+        ctx.restore();
+      });
+      if(ts - start < 3400) requestAnimationFrame(frame);
+      else ctx.clearRect(0,0,W,H);
+    }
+    requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>

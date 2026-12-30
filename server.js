@@ -40,7 +40,8 @@ async function handleChat(req, res) {
 const server = http.createServer((req, res) => {
   if (req.url === '/api/chat' && req.method === 'POST') return handleChat(req, res);
   if (req.url === '/api/health') return sendJson(res, 200, { ok: true, aiConfigured: !!API_KEY });
-  const file = path.join(__dirname, 'public', 'index.html');
+  const page = req.url.startsWith('/prank') ? 'prank.html' : 'index.html';
+  const file = path.join(__dirname, 'public', page);
   fs.readFile(file, (err, content) => {
     if (err) { res.writeHead(500); return res.end('index.html missing'); }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
