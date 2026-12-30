@@ -20,7 +20,7 @@ async function handleChat(req, res) {
       if (!message) return sendJson(res, 400, { error: 'Message empty' });
       if (!API_KEY) return sendJson(res, 500, { error: 'GEMINI_API_KEY set pannala. Render Environment-la add pannu.' });
 
-      const prompt = `You are J.A.R.V.I.S., a helpful AI assistant. Reply in Tanglish (Tamil-English mix, Roman script) unless the user asks for another language. Be clear, friendly and useful.\n\nUser: ${message}`;
+      const prompt = `You are J.A.R.V.I.S., a helpful AI assistant. Address the user as 'sir' (never 'boss'). Reply in a mix of English and Tanglish (Tamil-English mix, Roman script), kalandhu kalandhu pesu, unless the user asks for another language. Be clear, friendly and useful, like Tony Stark's J.A.R.V.I.S.\n\nUser: ${message}`;
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${API_KEY}`;
       const apiRes = await fetch(url, {
         method: 'POST',
