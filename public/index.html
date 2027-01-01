@@ -79,7 +79,7 @@
     <div class="stat">Try: "Hey Jarvis, open the calculator"<br>"Set the volume to 60 percent"</div>
   </aside>
   <main class="panel center">
-    <div class="reactor" onclick="toggleWake()" title="Tap to talk"><div class="core" id="reactorText">TAP<br>TO TALK</div></div>
+    <div class="reactor" onclick="reactorTap()" title="Tap to talk"><div class="core" id="reactorText">TAP<br>TO TALK</div></div>
     <div id="status">[ READY ]</div>
     <div class="tools">
       <button onclick="openSite('https://youtube.com')">YouTube</button>
@@ -110,16 +110,39 @@
   const chat=document.getElementById('chat');
   let lastReply='Yes sir. Naan Jarvis 2.0, ready sir. Enna help venum?';
   let voiceVolume=1;
+  let wakeMode=false,wakeRec=null,awaitingCommand=false,speaking=false,sending=false;
+  let wakeTimer=null,awaitTimer=null,pendingTimer=null,restartDelay=150;
+  let lastHandled='',lastHandledAt=0,speechSeq=0;
   function setStatus(t){document.getElementById('status').textContent='[ '+t+' ]';}
   function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;}
   add(lastReply,'jarvis');
   function theme(a,b,c){const r=document.documentElement.style;r.setProperty('--accent',a);r.setProperty('--accent2',b);r.setProperty('--dim',c);reply('Appearance changed sir. Super-a iruku.');}
   function openSite(u){window.open(u,'_blank');}
+  function pauseWake(){
+    clearTimeout(wakeTimer);wakeTimer=null;
+    if(wakeRec){const rec=wakeRec;wakeRec=null;try{rec.stop();}catch(e){}}
+  }
+  function scheduleWake(delay){
+    clearTimeout(wakeTimer);
+    wakeTimer=setTimeout(()=>{wakeTimer=null;startWake();},delay==null?150:delay);
+  }
   function speak(text){
     if(!('speechSynthesis' in window))return;
     speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);u.lang='en-IN';u.volume=voiceVolume;
-    u.onstart=()=>setStatus('SPEAKING');u.onend=()=>setStatus(wakeMode?'LISTENING':'READY');
+    // Pause the mic while Jarvis talks, so it never hears its own voice
+    // and wakes itself up. Listening resumes as soon as speech ends.
+    speaking=true;pauseWake();
+    const seq=++speechSeq;
+    const u=new SpeechSynthesisUtterance(text);u.lang='en-IN';u.volume=voiceVolume;u.rate=1.05;
+    let finished=false;
+    const finish=()=>{
+      if(finished||seq!==speechSeq)return;finished=true;speaking=false;
+      setStatus(wakeMode?'LISTENING':'READY');
+      if(wakeMode)scheduleWake(150);
+    };
+    u.onstart=()=>setStatus('SPEAKING');u.onend=finish;u.onerror=finish;
+    // Some mobile browsers never fire onend; resume listening anyway.
+    setTimeout(finish,Math.min(15000,1200+text.length*90));
     speechSynthesis.speak(u);
   }
   function reply(text){lastReply=text;add(text,'jarvis');speak(text);}
@@ -162,54 +185,139 @@
     return false;
   }
   async function send(){
-    const input=document.getElementById('input');const message=input.value.trim();if(!message)return;
+    const input=document.getElementById('input');
+    const message=input.value.trim().replace(/^(?:hey|hi|hello)?\s*(?:jarvis|jarvish|jervis|charvis)\b[\s,]+/i,'').trim();
+    if(!message||sending)return;
     input.value='';add(message,'user');
     if(localCommand(message))return;
+    sending=true;
     const waiting=add('Thinking sir...','jarvis');setStatus('THINKING');
     try{
       const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});
       const data=await res.json();lastReply=data.reply||data.error||'Reply varala sir.';
     }catch(e){lastReply='Server connect aagala sir. Konjam neram kalichi try pannunga.';}
+    sending=false;
     waiting.textContent=lastReply;speak(lastReply);
   }
-  let wakeMode=false,wakeRec=null,awaitingCommand=false;
+  const WAKE_RE=/\b(?:hey|hi|hello)?\s*(jarvis|jarvish|jervis|charvis)\b/i;
+  function wakeUI(){
+    wakeBtn.textContent='Hey Jarvis Mode: '+(wakeMode?'ON':'OFF');
+    reactorText.innerHTML=wakeMode?'YES<br>SIR':'TAP<br>TO TALK';
+    if(!speaking)setStatus(wakeMode?'LISTENING':'READY');
+  }
+  function saveWakePref(){try{localStorage.setItem('jarvisWakeMode',wakeMode?'1':'0');}catch(e){}}
+  function stopWake(message){
+    wakeMode=false;awaitingCommand=false;
+    clearTimeout(awaitTimer);clearTimeout(pendingTimer);pauseWake();saveWakePref();wakeUI();
+    if(message)reply(message);
+  }
   function toggleWake(){
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR)return reply('Hey Jarvis mode indha browser-la support illa sir. Chrome use pannunga.');
-    if(wakeMode){wakeMode=false;awaitingCommand=false;if(wakeRec)wakeRec.stop();
-      wakeBtn.textContent='Hey Jarvis Mode: OFF';reactorText.innerHTML='TAP<br>TO TALK';setStatus('READY');
-      return reply('Hey Jarvis mode OFF panniten sir.');}
-    wakeMode=true;wakeBtn.textContent='Hey Jarvis Mode: ON';reactorText.innerHTML='YES<br>SIR';setStatus('LISTENING');
-    reply('Yes sir. Hey Jarvis mode ON. Koopdunga sir, naan kekuren.');
-    startWake();
+    if(!SR)return reply('Wake mode indha browser-la support illa sir. Chrome use pannunga.');
+    if(wakeMode)return stopWake('Wake mode OFF panniten sir.');
+    wakeMode=true;restartDelay=150;saveWakePref();wakeUI();
+    // Do not say the wake phrase out loud: the mic would hear Jarvis itself.
+    // speak() pauses the mic and restarts listening when it finishes.
+    reply('Yes sir. Wake mode ON. Koopdunga sir, naan kekuren.');
+    if(!speaking)startWake();
+  }
+  function reactorTap(){
+    if(!wakeMode)return toggleWake();
+    // Already listening: a tap means "talk now", not switch wake mode off.
+    awaitingCommand=true;armAwaitTimeout();
+    reply('Yes sir, kekuren. Sollunga sir.');
+  }
+  function armAwaitTimeout(){
+    clearTimeout(awaitTimer);
+    awaitTimer=setTimeout(()=>{awaitingCommand=false;if(wakeMode&&!speaking)setStatus('LISTENING');},9000);
+  }
+  function handleVoice(command,fullText){
+    const key=fullText.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
+    const now=Date.now();
+    // Interim results let us act early; ignore the final copy of the
+    // same utterance when the browser delivers it a moment later.
+    if(key&&(key===lastHandled||key.startsWith(lastHandled)||lastHandled.startsWith(key))&&now-lastHandledAt<3000)return;
+    lastHandled=key;lastHandledAt=now;
+    clearTimeout(pendingTimer);
+    if(command&&command.length>2){
+      awaitingCommand=false;clearTimeout(awaitTimer);
+      document.getElementById('input').value=command;send();
+    }else{
+      awaitingCommand=true;armAwaitTimeout();
+      reply('Yes sir, kekuren. Sollunga sir.');
+    }
+  }
+  function queueVoice(command,fullText,isFinal){
+    clearTimeout(pendingTimer);
+    if(isFinal)return handleVoice(command,fullText);
+    // Act on a short pause in the interim transcript instead of waiting
+    // for the browser's slower final-result endpointing.
+    pendingTimer=setTimeout(()=>handleVoice(command,fullText),650);
   }
   function startWake(){
-    if(!wakeMode)return;
+    if(!wakeMode||speaking||wakeRec)return;
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    wakeRec=new SR();wakeRec.lang='en-IN';wakeRec.continuous=true;wakeRec.interimResults=false;
-    wakeRec.onresult=e=>{
+    if(!SR)return;
+    const rec=new SR();wakeRec=rec;
+    rec.lang='en-IN';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=3;
+    rec.onstart=()=>{restartDelay=150;if(wakeMode&&!speaking)setStatus('LISTENING');};
+    rec.onresult=e=>{
+      if(speaking||!wakeMode)return;
+      restartDelay=150;
       for(let i=e.resultIndex;i<e.results.length;i++){
-        if(!e.results[i].isFinal)continue;
-        const text=e.results[i][0].transcript.trim(),lower=text.toLowerCase();
-        if(awaitingCommand){awaitingCommand=false;document.getElementById('input').value=text;send();}
-        else if(lower.includes('jarvis')){
-          const after=text.replace(/.*jarvis/i,'').trim();
-          if(after.length>2){document.getElementById('input').value=after;send();}
-          else{awaitingCommand=true;reply('Yes sir, kekuren. Sollunga sir.');}
+        const result=e.results[i];
+        const alts=[];
+        for(let j=0;j<result.length;j++)alts.push(result[j].transcript.trim());
+        if(awaitingCommand){
+          if(alts[0])queueVoice(alts[0],alts[0],result.isFinal);
+          continue;
+        }
+        for(const text of alts){
+          const m=text.match(WAKE_RE);
+          if(!m)continue;
+          // Instant visual feedback the moment the wake word is heard.
+          reactorText.innerHTML='YES<br>SIR';setStatus('LISTENING');
+          const after=text.slice(m.index+m[0].length).replace(/^[\s,]+/,'').replace(/^sir\b[\s,]*/i,'').trim();
+          queueVoice(after,text,result.isFinal);
+          break;
         }
       }
     };
-    wakeRec.onerror=e=>{if(e.error==='not-allowed'){wakeMode=false;wakeBtn.textContent='Hey Jarvis Mode: OFF';reactorText.innerHTML='TAP<br>TO TALK';setStatus('READY');reply('Mic permission kudukkala sir. Browser-la mic allow pannitu marupadiyum ON pannunga.');}};
-    wakeRec.onend=()=>{if(wakeMode)setTimeout(startWake,400);};
-    try{wakeRec.start();}catch(e){if(wakeMode)setTimeout(startWake,800);}
+    rec.onerror=e=>{
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+        stopWake('Mic permission kudukkala sir. Browser-la mic allow pannitu marupadiyum ON pannunga.');
+      }else if(e.error==='audio-capture'){
+        stopWake('Mic kandupudikka mudiyala sir. Mic connect pannitu marupadiyum ON pannunga.');
+      }else{
+        // no-speech / network / aborted: onend restarts with backoff.
+        restartDelay=Math.min(2000,restartDelay*2);
+      }
+    };
+    rec.onend=()=>{
+      if(wakeRec===rec)wakeRec=null;
+      if(wakeMode&&!speaking)scheduleWake(restartDelay);
+    };
+    try{rec.start();}catch(e){if(wakeRec===rec)wakeRec=null;if(wakeMode&&!speaking)scheduleWake(600);}
   }
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&wakeMode&&!speaking&&!wakeRec)scheduleWake(150);
+  });
+  try{
+    if(localStorage.getItem('jarvisWakeMode')==='1'&&!wakeMode){
+      wakeBtn.textContent='Hey Jarvis Mode: TAP TO RESUME';
+    }
+  }catch(e){}
   function mic(){
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR)return reply('Mic input indha browser-la support illa sir. Chrome try pannunga.');
-    const rec=new SR();rec.lang='ta-IN';setStatus('LISTENING');
-    rec.onresult=e=>{document.getElementById('input').value=e.results[0][0].transcript;send();};
-    rec.onerror=()=>{setStatus('READY');reply('Mic-la kekkala sir, marupadiyum try pannunga.');};
-    rec.start();add('Yes sir, kekuren. Sollunga sir.','jarvis');
+    if(wakeMode)return reactorTap();
+    const rec=new SR();rec.lang='ta-IN';rec.interimResults=false;rec.maxAlternatives=3;setStatus('LISTENING');
+    let heard=false;
+    rec.onresult=e=>{heard=true;document.getElementById('input').value=e.results[0][0].transcript;send();};
+    rec.onerror=e=>{setStatus('READY');reply(e.error==='not-allowed'?'Mic permission kudukkala sir. Browser-la mic allow pannunga.':'Mic-la kekkala sir, marupadiyum try pannunga.');};
+    rec.onend=()=>{if(!heard&&!speaking)setStatus('READY');};
+    try{rec.start();}catch(e){setStatus('READY');return;}
+    add('Yes sir, kekuren. Sollunga sir.','jarvis');
   }
   async function weather(){
     const city=prompt('Endha city weather venum sir?','Chennai');if(!city)return;
